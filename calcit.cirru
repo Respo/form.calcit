@@ -30,6 +30,22 @@
             Fn reel.typed/Control (-> Unit) (:features :state)
             -> respo.schema/Component
             :features :io :state
+        'counter-next $ %{} 'CodeEntry (:doc |)
+          :code $ quote $ defn counter-next (value)
+            let
+                counter $ counter-value value
+              if (number? counter)
+                inc $ decode-map-as counter Number
+                raise |invalid-counter-value
+          :examples $ []
+          :schema $ quote $ Fn Dynamic (-> Number) (:open :decode)
+        'counter-value $ %{} 'CodeEntry (:doc |)
+          :code $ quote $ defn counter-value (value)
+            if
+              or (nil? value) (&= value false)
+              , 0 value
+          :examples $ []
+          :schema $ quote $ Fn Dynamic (-> Dynamic) (:open :decode)
         'form-items $ %{} 'CodeEntry (:doc |)
           :code $ quote $ def form-items
             []
@@ -56,10 +72,8 @@
                           -> Unit
                         modify-form! d! $ {}
                           :name $ :name typed-item
-                          :value $ let
-                              counter $ or value 0
-                            if (number? counter) (inc counter) (raise |invalid-counter-value)
-                    <> $ str $ or value 0
+                          :value $ counter-next value
+                    <> $ str $ counter-value value
           :examples $ []
           :schema $ quote $ List FormItem
       :ns $ %{} 'NsEntry (:doc |)
@@ -170,7 +184,7 @@
           :examples $ []
           :schema $ quote $ Fn (Map Tag State) (List FormItem) (Map Tag Dynamic)
             Fn (Map Tag Dynamic) (-> Unit)
-            , FormOptions (-> respo.schema/Component) (:generics State)
+            , FormOptions (-> respo.schema/Component) (:generics State) (:open :decode)
         'css-close-icon $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defstyle css-close-icon
             {}
@@ -309,6 +323,7 @@
                       hint-fn $ Fn respo.schema/RespoEvent
                         Fn form.types/Op $ -> Unit
                         -> Unit
+                        :features :io :state
                       .show select-plugin d!
                       , &unit
                   if-let (raw-selected selected)
@@ -339,6 +354,7 @@
               -> Unit
             -> respo.schema/Element
             :generics V
+            :open :decode
         'use-form $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn use-form (states form-items)
             let
@@ -397,6 +413,7 @@
           :schema $ quote $ Fn (Map Tag V) (List FormItem)
             -> $ FormPlugin Dynamic
             :generics V
+            :open :decode
       :ns $ %{} 'NsEntry (:doc |)
         :code $ quote $ ns form.core
           :require
@@ -476,7 +493,7 @@
           :schema $ quote $ Fn (-> Unit) (:features :js-ffi :state)
         'reload! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn reload! ()
-            if (nil? build-errors)
+            if (js-nullish? build-errors)
               do (remove-watch! *reel :changes) (clear-cache!)
                 add-watch! *reel :changes $ fn (reel prev) (render-app!)
                 reset! *reel $ typed/refresh updater @*reel schema/store
@@ -587,7 +604,7 @@
                 _ $ raise |unknown-form-action
               raise |expected-form-action
           :examples $ []
-          :schema $ quote $ Fn Input (-> Op) (:generics Input)
+          :schema $ quote $ Fn Input (-> Op) (:generics Input) (:open :decode)
         'decode-store $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn decode-store (data)
             if
@@ -603,6 +620,7 @@
           :schema $ quote $ Fn Raw
             -> $ Option Store
             :generics Raw
+            :open :decode
       :ns $ %{} 'NsEntry (:doc |)
         :code $ quote $ ns form.types
     'form.updater $ %{} 'FileEntry

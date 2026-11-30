@@ -4,8 +4,8 @@ Respo Form
 
 ### 使用者影响
 
-CLI 与 `@calcit/procs` 均使用正式 **0.44.0**。升级后需要重新安装依赖并生成 JS。
-Alerts **0.14.8**、Reel **0.11.5**、UI **0.15.7**、Respo **0.19.13** 均使用正式标签。
+CLI 与 `@calcit/procs` 均使用正式 **0.52.0**。升级后需要重新安装依赖并生成 JS。
+Alerts **0.14.15**、Reel **0.11.14**、UI **0.16.9**、Respo **0.20.3** 均使用正式标签。
 
 表单仍接受异构字段，选择与清除保留原 Map 和 nil 形状。插件的读取与重置方法
 共享表单值类型，重置回调接收具名操作，组件游标采用 Respo 的 `CoordKey`。
@@ -39,27 +39,27 @@ ns app.form $ :require
 
 def form-items $ []
   FormItem (:type :input) (:name :name) (:label |Name)
-    :required? $ Option :some true
-    :placeholder $ Option :some "|a name"
-    :options $ Option :none
-    :render $ Option :none
+    :required? $ Some true
+    :placeholder $ Some "|a name"
+    :options None
+    :render None
   FormItem (:type :input) (:name :place) (:label |Place)
-    :required? $ Option :none
-    :placeholder $ Option :some "|a place"
-    :options $ Option :none
-    :render $ Option :none
+    :required? None
+    :placeholder $ Some "|a place"
+    :options None
+    :render None
   FormItem (:type :select-popup) (:name :kind) (:label |Kind)
-    :required? $ Option :none
-    :placeholder $ Option :some "|Nothing selected"
-    :render $ Option :none
-    :options $ Option :some $ []
+    :required? None
+    :placeholder $ Some "|Nothing selected"
+    :render None
+    :options $ Some $ []
       FormOption (:value :a) (:title |A)
       FormOption (:value :b) (:title |B)
   FormItem (:type :custom) (:name :custom) (:label |Counter)
-    :required? $ Option :none
-    :placeholder $ Option :none
-    :options $ Option :none
-    :render $ Option :some $ fn (value item modify-form! state)
+    :required? None
+    :placeholder None
+    :options None
+    :render $ Some $ fn (value item modify-form! state)
       hint-fn $ Fn Dynamic form.schema/FormItem
         Fn
           Fn Dynamic $ -> Unit
@@ -100,7 +100,7 @@ form.core/form-plugin-get form-plugin
 
 .reset form-plugin d!
 
-.reset form-plugin d! $ Option :some $ {} (:name "|specified name")
+.reset form-plugin d! $ Some $ {} (:name "|specified name")
 ```
 
 ### Component style API
@@ -110,7 +110,7 @@ With buttons inside the component:
 ```cirru.no-check
 comp-form (>> states :form-example) form-items ({})
   fn (form) (println |form form)
-  FormOptions $ :on-cancel $ Option :some
+  FormOptions $ :on-cancel $ Some
     fn () $ println |cancel
 ```
 
