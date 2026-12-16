@@ -18,7 +18,7 @@
               div
                 {} $ :style $ .merge ui/global ui/row
                 comp-form
-                  decode-map-as (>> states :form-example) (Map Tag Dynamic)
+                  decode-map-as (>> states :form-example) (Map Tag form.types/FormValue)
                   , form-items ({})
                     fn (form) (println |form form)
                     FormOptions :on-cancel $ Some $ fn () (println |cancel)
@@ -27,25 +27,26 @@
                   , None
           :examples $ []
           :schema $ quote $ Fn (reel.typed/State form.types/Op form.types/Store)
-            Fn reel.typed/Control (-> Unit) (:features :state)
+            Fn reel.typed/Control (-> Unit) (:features :io :state)
             -> respo.schema/Component
-            :features :io :state
+            :features :io :js-ffi :state
         'counter-next $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn counter-next (value)
-            let
-                counter $ counter-value value
-              if (number? counter)
-                inc $ decode-map-as counter Number
-                raise |invalid-counter-value
+            match (counter-value value)
+              (Number n) (inc n)
+              _ $ raise |invalid-counter-value
           :examples $ []
-          :schema $ quote $ Fn Dynamic (-> Number) (:open :decode)
+          :schema $ quote $ Fn (Option form.types/FormValue) (-> Number) (:open :decode)
         'counter-value $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn counter-value (value)
-            if
-              or (nil? value) (&= value false)
-              , 0 value
+            match value
+              (:none) 0
+              (:some v)
+                match v
+                  (Bool b) (if b v 0)
+                  _ v
           :examples $ []
-          :schema $ quote $ Fn Dynamic (-> Dynamic) (:open :decode)
+          :schema $ quote $ Fn (Option form.types/FormValue) (-> form.types/FormValue) (:open :decode)
         'form-items $ %{} 'CodeEntry (:doc |)
           :code $ quote $ def form-items
             []
@@ -53,12 +54,12 @@
               FormItem :type :input :name :place :label |Place :required? None :placeholder (Some "|a place") :options None :render None
               FormItem :type :select-popup :name :kind :label |Kind :required? None :placeholder (Some "|Nothing selected") :render None :options $ Some $ [] (FormOption :value :a :title |A) (FormOption :value :b :title |B)
               FormItem :type :custom :name :custom :label |Counter :required? None :placeholder None :options None :render $ Some $ fn (value item modify-form! state)
-                hint-fn $ Fn Dynamic FormItem
+                hint-fn $ Fn (Option form.types/FormValue) FormItem
                   Fn
                     Fn form.types/Op $ -> Unit
-                    Map Tag Dynamic
+                    Map Tag form.types/FormValue
                     -> Unit
-                  Map Tag Dynamic
+                  Map Tag form.types/FormValue
                   -> respo.schema/Element
                 let
                     typed-item item
@@ -73,7 +74,10 @@
                         modify-form! d! $ {}
                           :name $ :name typed-item
                           :value $ counter-next value
-                    <> $ str $ counter-value value
+                    <> $ match (counter-value value)
+                      (Number n) (str n)
+                      (String s) s
+                      _ |0
           :examples $ []
           :schema $ quote $ List FormItem
       :ns $ %{} 'NsEntry (:doc |)
@@ -128,11 +132,10 @@
               -> $ Map Tag T
               :generics T
             .render $ Fn (form.core/FormPlugin T) (-> respo.schema/Element) (:generics T)
-            .reset $ Fn (form.core/FormPlugin T)
+            .reset $ Fn (form.core/FormPlugin form.types/FormValue)
               Fn form.types/Op $ -> Unit
-              Option $ Map Tag T
+              Option $ Map Tag form.types/FormValue
               -> Unit
-              :generics T
           :examples $ []
           :schema $ quote Trait
         'InputUpdateValue $ %{} 'CodeEntry (:doc |)
@@ -159,7 +162,7 @@
                   :data typed-states
                   , .unwrap-or form0
                 form-plugin $ use-form
-                  decode-map-as (>> states :items) (Map Tag Dynamic)
+                  decode-map-as (>> states :items) (Map Tag form.types/FormValue)
                   , items
                 on-cancel $
                   :on-cancel options
@@ -182,9 +185,9 @@
                         -> Unit
                       on-change $ form-plugin-get form-plugin
           :examples $ []
-          :schema $ quote $ Fn (Map Tag State) (List FormItem) (Map Tag Dynamic)
-            Fn (Map Tag Dynamic) (-> Unit)
-            , FormOptions (-> respo.schema/Component) (:generics State) (:open :decode)
+          :schema $ quote $ Fn (Map Tag State) (List FormItem) (Map Tag form.types/FormValue)
+            Fn (Map Tag form.types/FormValue) (-> Unit)
+            , FormOptions (-> respo.schema/Component) (:generics State) (:features :js-ffi) (:open :decode)
         'css-close-icon $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defstyle css-close-icon
             {}
@@ -215,58 +218,62 @@
                 d! $ form.types/Op :states cursor $ data .unwrap-or ({})
               _ $ raise |Invalid-form-plugin
           :examples $ []
-          :schema $ quote $ Fn (FormPlugin T)
+          :schema $ quote $ Fn (FormPlugin form.types/FormValue)
             Fn form.types/Op $ -> Unit
-            Option $ Map Tag T
+            Option $ Map Tag form.types/FormValue
             -> Unit
-            :generics T
         'render-custom $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn render-custom (state item modify-form!)
             let
-                value $ if-let
-                  v $ get state $ :name item
-                  , v nil
+                value $ get state $ :name item
                 render $
                   :render item
                   , .unwrap-or $ fn (value item modify-form! state)
-                    hint-fn $ Fn Dynamic FormItem
+                    hint-fn $ Fn (Option form.types/FormValue) FormItem
                       Fn
                         Fn form.types/Op $ -> Unit
-                        Map Tag Dynamic
+                        Map Tag form.types/FormValue
                         -> Unit
-                      Map Tag Dynamic
+                      Map Tag form.types/FormValue
                       -> respo.schema/Element
                     div ({}) (<> |Missing-custom-renderer)
               render value item modify-form! state
           :examples $ []
-          :schema $ quote $ Fn (Map Tag Dynamic) FormItem
+          :schema $ quote $ Fn (Map Tag form.types/FormValue) FormItem
             Fn
               Fn form.types/Op $ -> Unit
-              Map Tag Dynamic
+              Map Tag form.types/FormValue
               -> Unit
             -> respo.schema/Element
         'render-input $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn render-input (value item modify-form!)
-            input $ {} (:style ui/input)
-              :placeholder $
-                :placeholder item
-                , .unwrap-or |
-              :value value
-              :on-input $ fn (e d!)
-                hint-fn $ Fn respo.schema/RespoEvent
-                  Fn form.types/Op $ -> Unit
-                  -> Unit
-                modify-form! d! $ {}
-                  :name $ :name item
-                  :value $ event-value e
+            let
+                value-str $ match value
+                  (:none) |
+                  (:some v)
+                    match v
+                      (String s) s
+                      (Number n) (str n)
+                      (Bool b) (str b)
+                      (Tag t) (to-string t)
+                      _ |
+              input $ {} (:style ui/input)
+                :placeholder $ .unwrap-or (:placeholder item) |
+                :value value-str
+                :on-input $ fn (e d!)
+                  hint-fn $ Fn respo.schema/RespoEvent
+                    Fn form.types/Op $ -> Unit
+                    -> Unit
+                  modify-form! d! $ {}
+                    :name $ :name item
+                    :value $ event-value e
           :examples $ []
-          :schema $ quote $ Fn V FormItem
+          :schema $ quote $ Fn (Option form.types/FormValue) FormItem
             Fn
               Fn form.types/Op $ -> Unit
               Map Tag InputUpdateValue
               -> Unit
             -> respo.schema/Element
-            :generics V
         'render-label $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn render-label (item)
             div
@@ -293,23 +300,32 @@
                 placeholder $
                   :placeholder item
                   , .unwrap-or "|To select..."
-                empty-selection nil
-                select-plugin $ use-modal-menu (>> states :select)
+                empty-selection $ assert-type None form.types/FormValue
+                select-plugin $ respo-alerts.core/use-modal-menu-with (>> states :select)
                   {} (:title |Select) (:items options)
                     :on-result $ fn (result d!)
-                      hint-fn $ Fn Dynamic
+                      hint-fn $ Fn (JsNullish respo-alerts.schema/MenuItem)
                         Fn form.types/Op $ -> Unit
                         -> Unit
                       let
-                          selection $ if (nil? result) None $ Some (decode-map-as result MenuItem)
-                        modify-form! d! $ {}
-                          :name $ :name item
-                          :value $ match selection
+                          selection $ js-nullish->option result
+                          next-val $ match selection
                             (:none) empty-selection
                             (:some chosen)
                               match chosen $
                                 :item selected-value selected-label
-                                {} (:value selected-value) (:display selected-label)
+                                assert-type
+                                  {} (:value selected-value)
+                                    :display $ respo-alerts.core/read-text-value selected-label
+                                  , form.types/FormValue
+                        modify-form! d! $ assert-type
+                          {}
+                            :name $ :name item
+                            :value next-val
+                          Map Tag form.types/FormValue
+                  fn (c s)
+                    hint-fn $ Fn (List respo.schema/CoordKey) (Map respo.schema/CoordKey respo-alerts.schema/StateValue) (-> form.types/Op)
+                    form.types/Op :states c s
               div ({})
                 div
                   {}
@@ -350,10 +366,11 @@
           :schema $ quote $ Fn (Map Tag V) (List respo.schema/CoordKey) (Option SelectedOption) FormItem
             Fn
               Fn form.types/Op $ -> Unit
-              Map Tag Dynamic
+              Map Tag form.types/FormValue
               -> Unit
             -> respo.schema/Element
             :generics V
+            :features :js-ffi
             :open :decode
         'use-form $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn use-form (states form-items)
@@ -374,18 +391,17 @@
                 modify-form! $ fn (d! pairs)
                   hint-fn $ Fn
                     Fn form.types/Op $ -> Unit
-                    Map Tag Dynamic
+                    Map Tag form.types/FormValue
                     -> Unit
                   let
                       new-form $ let
                           name $
                             get pairs :name
                             , .unwrap
-                        if (tag? name)
-                          assoc state name $
-                            get pairs :value
-                            , .unwrap
-                          raise |invalid-form-field-name
+                        match name
+                          (Tag k)
+                            assoc state k $ .unwrap $ get pairs :value
+                          _ $ raise |invalid-form-field-name
                     d! $ form.types/Op :states cursor new-form
                 rendered $ keyed-> ({})
                   map-indexed form-items $ fn (idx item)
@@ -397,22 +413,27 @@
                           {} $ :padding |8px
                         render-label item
                         match (:type item)
-                          :input $ render-input
-                            if-let (value item-value) value nil
-                            , item modify-form!
+                          :input $ render-input item-value item modify-form!
                           :select-popup $ let
                               selected $ match item-value
                                 (:none) None
                                 (:some raw)
-                                  if (nil? raw) None $ Some $ decode-map-as raw 'form.schema/SelectedOption
+                                  match raw
+                                    (Option opt)
+                                      match opt
+                                        (:none) None
+                                        (:some v)
+                                          Some $ decode-map-as v form.schema/SelectedOption
+                                    _ $ Some $ decode-map-as raw form.schema/SelectedOption
                             render-select-popup states cursor selected item modify-form!
                           :custom $ render-custom state item modify-form!
                           _ $ <> $ str |Unknown_type_ (:type item)
               %form-plugin state rendered cursor
           :examples $ []
           :schema $ quote $ Fn (Map Tag V) (List FormItem)
-            -> $ FormPlugin Dynamic
+            -> $ FormPlugin form.types/FormValue
             :generics V
+            :features :js-ffi
             :open :decode
       :ns $ %{} 'NsEntry (:doc |)
         :code $ quote $ ns form.core
@@ -438,36 +459,34 @@
               (form.types/Op action)
                 typed/record-op updater @*reel action (generate-id!)
                   :timestamp $ shared/date-now-snapshot
+            render-app!
             , &unit
           :examples $ []
-          :schema $ quote $ Fn types/DemoOp (-> Unit) (:features :js-ffi :state)
+          :schema $ quote $ Fn types/DemoOp (-> Unit) (:features :io :js-ffi :state)
         'dispatch-from-view! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn dispatch-from-view! (raw)
             dispatch! $ types/decode-op raw
           :examples $ []
-          :schema $ quote $ Fn types/Op (-> Unit) (:features :js-ffi :state)
+          :schema $ quote $ Fn types/Op (-> Unit) (:features :io :js-ffi :state)
         'main! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn main! ()
             println |Running_mode: $ if config/dev? |dev |release
             if config/dev? $ calcit.js/load-console-formatter!
             render-app!
-            add-watch! *reel :changes $ fn (reel prev) (render-app!)
             listen-devtools-toggle! |k $ fn () $ on-control! (typed/Control :toggle)
             let
                 restored? $ match
                   browser/storage-get $ :storage-key config/site
                   (:some raw)
-                    match (try-parse-cirru-edn raw)
-                      (:ok parsed)
-                        match (types/decode-store parsed)
-                          (:some stored)
-                            do
-                              dispatch! $ types/Op :hydrate-storage stored
-                              , true
-                          (:none)
-                            do (hud! |error |Ignored_invalid_saved_state) false
+                    match (try-parse-cirru-edn-as raw types/Store)
+                      (:ok stored)
+                        do
+                          dispatch! $ types/Op :hydrate-storage stored
+                          , true
                       (:err error)
-                        do (hud! |error |Ignored_invalid_saved_state) false
+                        do
+                          show-hud! |error $ js-value:from |Ignored_invalid_saved_state
+                          , false
                   (:none) true
               if restored?
                 do
@@ -484,7 +503,7 @@
         'on-control! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn on-control! (control) (dispatch! control)
           :examples $ []
-          :schema $ quote $ Fn typed/Control (-> Unit) (:features :js-ffi :state)
+          :schema $ quote $ Fn typed/Control (-> Unit) (:features :io :js-ffi :state)
         'persist-storage! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn persist-storage! ()
             browser/storage-set! (:storage-key config/site)
@@ -494,11 +513,11 @@
         'reload! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn reload! ()
             if (js-nullish? build-errors)
-              do (remove-watch! *reel :changes) (clear-cache!)
-                add-watch! *reel :changes $ fn (reel prev) (render-app!)
+              do (clear-cache!)
                 reset! *reel $ typed/refresh updater @*reel schema/store
-                hud! |ok~ |Ok
-              hud! |error build-errors
+                render-app!
+                show-hud! |ok~ $ js-value:from |Ok
+              show-hud! |error $ js-value:from build-errors
             , &unit
           :examples $ []
           :schema $ quote $ Fn (-> Unit) (:features :io :js-ffi :state)
@@ -509,6 +528,13 @@
               , dispatch-from-view!
           :examples $ []
           :schema $ quote $ Fn (-> Unit) (:features :io :js-ffi :state)
+        'show-hud! $ %{} 'CodeEntry (:doc |)
+          :code $ quote $ defn show-hud! (kind message)
+            let
+                f $ js-cast hud! $ Fn String JsValue (-> Unit)
+              f kind message
+          :examples $ []
+          :schema $ quote $ Fn String JsValue (-> Unit) (:features :js-ffi)
       :ns $ %{} 'NsEntry (:doc |)
         :code $ quote $ ns form.main
           :require
@@ -532,12 +558,12 @@
             :required? $ Option Bool
             :placeholder $ Option String
             :options $ Option $ List form.schema/FormOption
-            :render $ Option $ Fn Dynamic form.schema/FormItem
+            :render $ Option $ Fn (Option form.types/FormValue) form.schema/FormItem
               Fn
                 Fn form.types/Op $ -> Unit
-                Map Tag Dynamic
+                Map Tag form.types/FormValue
                 -> Unit
-              Map Tag Dynamic
+              Map Tag form.types/FormValue
               -> respo.schema/Element
           :examples $ []
           :schema $ quote StructDef
@@ -553,7 +579,7 @@
         'FormStates $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defstruct FormStates
             :cursor $ List respo.schema/CoordKey
-            :data $ Option $ Map Tag Dynamic
+            :data $ Option $ Map Tag form.types/FormValue
           :examples $ []
           :schema $ quote StructDef
         'SelectedOption $ %{} 'CodeEntry (:doc |)
@@ -573,9 +599,12 @@
           :code $ quote $ defunion DemoOp form.types/Op reel.typed/Control
           :examples $ []
           :schema $ quote UnionDef
+        'FormValue $ %{} 'CodeEntry (:doc |)
+          :code $ quote $ defunion FormValue Bool String Number Tag (Option FormValue) (List FormValue) (Map respo.schema/CoordKey FormValue)
+          :examples $ []
         'Op $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defenum Op
-            :states (List respo.schema/CoordKey) Dynamic
+            :states (List respo.schema/CoordKey) form.types/FormValue
             :hydrate-storage form.types/Store
           :examples $ []
           :schema $ quote EnumDef
@@ -584,7 +613,8 @@
           :examples $ []
           :schema $ quote StructDef
         'Store $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defstruct Store (:states Map)
+          :code $ quote $ defstruct Store
+            :states $ Map respo.schema/CoordKey form.types/FormValue
           :examples $ []
           :schema $ quote StructDef
         'decode-op $ %{} 'CodeEntry (:doc |)
@@ -595,7 +625,7 @@
                   if (list? cursor)
                     Op :states
                       decode-map-as cursor $ List respo.schema/CoordKey
-                      , data
+                      decode-map-as data form.types/FormValue
                     raise |invalid-states-cursor
                 (:hydrate-storage data)
                   match (decode-store data)
@@ -607,15 +637,22 @@
           :schema $ quote $ Fn Input (-> Op) (:generics Input) (:open :decode)
         'decode-store $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn decode-store (data)
-            if
-              or (map? data) (struct? data)
-              match (get data :states)
+            let
+                maybe-states $ match (try-struct->map data)
+                  (:some m) (get m :states)
+                  (:none)
+                    match
+                      try-decode-map-as data $ Map Tag form.types/FormValue
+                      (:ok m) (get m :states)
+                      (:err _) None
+              match maybe-states
                 (:some states)
-                  if (map? states)
-                    Some $ Store :states $ assert-type states Map
-                    , None
+                  match
+                    try-decode-map-as states $ Map respo.schema/CoordKey form.types/FormValue
+                    (:ok m)
+                      Some $ Store :states m
+                    (:err _) None
                 (:none) None
-              , None
           :examples $ []
           :schema $ quote $ Fn Raw
             -> $ Option Store
@@ -631,7 +668,7 @@
               (:states cursor data)
                 assoc store :states $ decode-map-as
                   update-state-tree (:states store) cursor data
-                  , 'Map
+                  Map respo.schema/CoordKey form.types/FormValue
               (:hydrate-storage data) data
           :examples $ []
           :schema $ quote $ Fn form.types/Store form.types/Op String Number (-> form.types/Store)
