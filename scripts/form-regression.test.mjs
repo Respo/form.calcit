@@ -15,7 +15,7 @@ import { component_$q_, component_tree, child_pair_value } from '../js-out/respo
 const t = clt.init_tags(['cursor', 'data', 'states', 'name', 'place', 'value', 'event', 'input', 'click', 'tree', 'children', 'some', 'none', 'custom', 'form-example', 'items']);
 const map = clt._$n__$M_;
 const list = clt._$L_;
-const nth = (value, index) => clt.option_$o_unwrap(clt.nth(value, index));
+const nth = (value, index) => clt.option_$o_unwrap(clt.get(value, index));
 const field = (value, key) => clt.option_$o_unwrap(clt.get(value, key));
 const inputEvent = value => event__GT_edn({ type: 'input', target: { value } });
 const cursor = list('form-test');
@@ -37,7 +37,7 @@ function findEvent(node, tag, accept = () => true) {
   const children = clt.get(node, t.children);
   if (clt._$n_enum_$o_nth(children, 0) === t.some) {
     const childNodes = clt.option_$o_unwrap(children);
-    const pairs = clt.list_$q_(childNodes) ? childNodes : clt.to_pairs(childNodes);
+    const pairs = childNodes;
     for (let i = 0; i < clt.count(pairs); i++) {
       const found = findEvent(child_pair_value(nth(pairs, i)), tag, accept);
       if (found) return found;
@@ -53,7 +53,7 @@ test('form plugin reads persisted state and renders all item types', () => {
 });
 
 test('input callback extracts text from the Respo event', () => {
-  const input = render_input('', nth(form_items, 0), (_dispatch, pairs) => {
+  const input = render_input(clt._PCT__$o__$o_(clt.Option, t.none), nth(form_items, 0), (_dispatch, pairs) => {
     assert.equal(field(pairs, t.name), t.name);
     assert.equal(field(pairs, t.value), 'Alice');
   });
@@ -107,7 +107,7 @@ test('reset supports omitted and explicit Option data without changing cursor', 
   }
 });
 
-test('Alerts menu item Enum is normalized to persisted selection data and Clear to nil', () => {
+test('Alerts menu item Enum is normalized to persisted selection data and Clear to None', () => {
   const menuTags = clt.init_tags(['select', 'show?', 'kind', 'a', 'display']);
   let result;
   const menu = render_select_popup(
@@ -123,7 +123,7 @@ test('Alerts menu item Enum is normalized to persisted selection data and Clear 
   const clear = findEvent(menu, t.click, node => /<span[^>]*>Clear<\/span>/.test(make_string(node)) && !/<span[^>]*>A<\/span>/.test(make_string(node)));
   assert.equal(typeof clear, 'function');
   clear(null, () => {});
-  assert.equal(result, null);
+  assert.equal(clt._$n_enum_$o_nth(result, 0), t.none);
 });
 
 test('typed Reel demo renders and persisted store decoder rejects malformed data', () => {
