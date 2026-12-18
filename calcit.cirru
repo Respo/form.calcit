@@ -54,7 +54,7 @@
               FormItem :type :input :name :place :label |Place :required? None :placeholder (Some "|a place") :options None :render None
               FormItem :type :select-popup :name :kind :label |Kind :required? None :placeholder (Some "|Nothing selected") :render None :options $ Some $ [] (FormOption :value :a :title |A) (FormOption :value :b :title |B)
               FormItem :type :custom :name :custom :label |Counter :required? None :placeholder None :options None :render $ Some $ fn (value item modify-form! state)
-                hint-fn $ Fn (Option form.types/FormValue) FormItem
+                fn-type $ Fn (Option form.types/FormValue) FormItem
                   Fn
                     Fn form.types/Op $ -> Unit
                     Map Tag form.types/FormValue
@@ -68,7 +68,7 @@
                       :style $ {} (:cursor :pointer) (:padding "|0px 8px")
                         :background-color $ hsl 0 0 90
                       :on-click $ fn (e d!)
-                        hint-fn $ Fn respo.schema/RespoEvent
+                        fn-type $ Fn respo.schema/RespoEvent
                           Fn form.types/Op $ -> Unit
                           -> Unit
                         modify-form! d! $ {}
@@ -172,7 +172,7 @@
                   {} $ :style ui/row-center
                   button $ {} (:style ui/button) (:inner-text |Cancel)
                     :on-click $ fn (e d!)
-                      hint-fn $ Fn respo.schema/RespoEvent
+                      fn-type $ Fn respo.schema/RespoEvent
                         Fn form.types/Op $ -> Unit
                         -> Unit
                       form-plugin-reset form-plugin d!
@@ -180,7 +180,7 @@
                   space-x 8
                   button $ {} (:style ui/button) (:inner-text |Submit)
                     :on-click $ fn (e d!)
-                      hint-fn $ Fn respo.schema/RespoEvent
+                      fn-type $ Fn respo.schema/RespoEvent
                         Fn form.types/Op $ -> Unit
                         -> Unit
                       on-change $ form-plugin-get form-plugin
@@ -229,7 +229,7 @@
                 render $
                   :render item
                   , .unwrap-or $ fn (value item modify-form! state)
-                    hint-fn $ Fn (Option form.types/FormValue) FormItem
+                    fn-type $ Fn (Option form.types/FormValue) FormItem
                       Fn
                         Fn form.types/Op $ -> Unit
                         Map Tag form.types/FormValue
@@ -261,7 +261,7 @@
                 :placeholder $ .unwrap-or (:placeholder item) |
                 :value value-str
                 :on-input $ fn (e d!)
-                  hint-fn $ Fn respo.schema/RespoEvent
+                  fn-type $ Fn respo.schema/RespoEvent
                     Fn form.types/Op $ -> Unit
                     -> Unit
                   modify-form! d! $ {}
@@ -293,7 +293,7 @@
                     :options item
                     , .unwrap-or $ []
                   map $ fn (option)
-                    hint-fn $ Fn FormOption $ -> MenuItem
+                    fn-type $ Fn FormOption $ -> MenuItem
                     let
                         typed-option option
                       MenuItem :item (:value typed-option) (:title typed-option)
@@ -304,7 +304,7 @@
                 select-plugin $ respo-alerts.core/use-modal-menu-with (>> states :select)
                   {} (:title |Select) (:items options)
                     :on-result $ fn (result d!)
-                      hint-fn $ Fn (JsNullish respo-alerts.schema/MenuItem)
+                      fn-type $ Fn (JsNullish respo-alerts.schema/MenuItem)
                         Fn form.types/Op $ -> Unit
                         -> Unit
                       let
@@ -324,7 +324,7 @@
                             :value next-val
                           Map Tag form.types/FormValue
                   fn (c s)
-                    hint-fn $ Fn (List respo.schema/CoordKey) (Map respo.schema/CoordKey respo-alerts.schema/StateValue) (-> form.types/Op)
+                    fn-type $ Fn (List respo.schema/CoordKey) (Map respo.schema/CoordKey respo-alerts.schema/StateValue) (-> form.types/Op)
                     form.types/Op :states c s
               div ({})
                 div
@@ -336,7 +336,7 @@
                       :display :inline-block
                       :min-width 80
                     :on-click $ fn (e d!)
-                      hint-fn $ Fn respo.schema/RespoEvent
+                      fn-type $ Fn respo.schema/RespoEvent
                         Fn form.types/Op $ -> Unit
                         -> Unit
                         :features :io :state
@@ -351,7 +351,7 @@
                         space-x 8
                         span $ {} (:inner-text "|⨉") (:class-name css-close-icon)
                           :on-click $ fn (e d!)
-                            hint-fn $ Fn respo.schema/RespoEvent
+                            fn-type $ Fn respo.schema/RespoEvent
                               Fn form.types/Op $ -> Unit
                               -> Unit
                             modify-form! d! $ {}
@@ -389,7 +389,7 @@
                   :data typed-states
                   , .unwrap-or $ {}
                 modify-form! $ fn (d! pairs)
-                  hint-fn $ Fn
+                  fn-type $ Fn
                     Fn form.types/Op $ -> Unit
                     Map Tag form.types/FormValue
                     -> Unit
@@ -405,7 +405,7 @@
                     d! $ form.types/Op :states cursor new-form
                 rendered $ keyed-> ({})
                   map-indexed form-items $ fn (idx item)
-                    hint-fn $ Fn Number FormItem $ -> respo.schema/ChildPair
+                    fn-type $ Fn Number FormItem $ -> respo.schema/ChildPair
                     let
                         item-value $ get state $ :name item
                       keyed-element idx $ div
