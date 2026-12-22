@@ -3,14 +3,13 @@
   :about "|Machine-generated snapshot. Do not edit directly — changes will be overwritten. Use `calcit query` to inspect and `calcit edit`/`calcit tree` to modify. Run `calcit docs agents --contract` before mutations; use `--full` for first orientation or changed contract digest. Manual edits must follow format and schema conventions, then run `calcit edit format`."
   :package |form
   :entries $ {} $ :default
-    {} (:description |) (:init-fn 'form.main/main!) (:mode :js) (:reload-fn 'form.main/reload!) (:target :browser)
-      :feature-policy $ {}
+    {} (:init-fn 'form.main/main!) (:mode :js) (:reload-fn 'form.main/reload!) (:target :browser)
       :modules $ [] |respo.calcit/ |respo-ui.calcit/ |reel.calcit/ |alerts.calcit/
       :type-slots $ {} $ :dispatch-op 'form.types/Op
   :files $ {}
     'form.comp.container $ %{} 'FileEntry
       :defs $ {}
-        'comp-container $ %{} 'CodeEntry (:doc |)
+        'comp-container $ %{} 'CodeEntry
           :code $ quote $ defcomp comp-container (reel on-control!)
             let
                 store $ :store reel
@@ -25,19 +24,17 @@
                 if dev?
                   Some $ comp-typed-reel (>> states :reel) reel ({}) on-control!
                   , None
-          :examples $ []
           :schema $ quote $ Fn (reel.typed/State form.types/Op form.types/Store)
             Fn reel.typed/Control (-> Unit) (:features :io :state)
             -> respo.schema/Component
             :features :io :js-ffi :state
-        'counter-next $ %{} 'CodeEntry (:doc |)
+        'counter-next $ %{} 'CodeEntry
           :code $ quote $ defn counter-next (value)
             match (counter-value value)
               (Number n) (inc n)
               _ $ raise |invalid-counter-value
-          :examples $ []
           :schema $ quote $ Fn (Option form.types/FormValue) (-> Number) (:open :decode)
-        'counter-value $ %{} 'CodeEntry (:doc |)
+        'counter-value $ %{} 'CodeEntry
           :code $ quote $ defn counter-value (value)
             match value
               (:none) 0
@@ -45,9 +42,8 @@
                 match v
                   (Bool b) (if b v 0)
                   _ v
-          :examples $ []
           :schema $ quote $ Fn (Option form.types/FormValue) (-> form.types/FormValue) (:open :decode)
-        'form-items $ %{} 'CodeEntry (:doc |)
+        'form-items $ %{} 'CodeEntry
           :code $ quote $ def form-items
             []
               FormItem :type :input :name :name :label |Name :required? (Some true) :placeholder (Some "|a name") :options None :render None
@@ -78,55 +74,47 @@
                       (Number n) (str n)
                       (String s) s
                       _ |0
-          :examples $ []
           :schema $ quote $ List FormItem
-      :ns $ %{} 'NsEntry (:doc |)
-        :code $ quote $ ns form.comp.container
-          :require (respo-ui.core :as ui)
-            respo-ui.core :refer $ hsl
-            respo.core :refer $ defcomp defeffect <> >> div button textarea span input
-            respo.comp.space :refer $ =<
-            reel.comp.reel :refer $ comp-typed-reel
-            form.config :refer $ dev?
-            form.core :refer $ comp-form
-            form.schema :refer $ FormItem FormOption FormOptions
+      :ns $ %{} 'NsEntry $ :code
+        quote $ ns form.comp.container $ :require (respo-ui.core :as ui)
+          respo-ui.core :refer $ hsl
+          respo.core :refer $ defcomp defeffect <> >> div button textarea span input
+          respo.comp.space :refer $ =<
+          reel.comp.reel :refer $ comp-typed-reel
+          form.config :refer $ dev?
+          form.core :refer $ comp-form
+          form.schema :refer $ FormItem FormOption FormOptions
     'form.config $ %{} 'FileEntry
       :defs $ {}
-        'dev? $ %{} 'CodeEntry (:doc |)
+        'dev? $ %{} 'CodeEntry
           :code $ quote $ def dev?
             = |dev $
               get-env |mode
               , .unwrap-or |release
-          :examples $ []
           :schema $ quote Bool
-        'site $ %{} 'CodeEntry (:doc |)
+        'site $ %{} 'CodeEntry
           :code $ quote $ def site (form.types/SiteConfig :storage-key |workflow)
-          :examples $ []
           :schema $ quote form.types/SiteConfig
-      :ns $ %{} 'NsEntry (:doc |)
-        :code $ quote $ ns form.config
+      :ns $ %{} 'NsEntry $ :code
+        quote $ ns form.config
     'form.core $ %{} 'FileEntry
       :defs $ {}
-        '%form-plugin $ %{} 'CodeEntry (:doc |)
+        '%form-plugin $ %{} 'CodeEntry
           :code $ quote $ defn %form-plugin (state rendered cursor) (FormPlugin :form state rendered cursor)
-          :examples $ []
           :schema $ quote $ Fn (Map Tag T) respo.schema/Element (List respo.schema/CoordKey)
             -> $ FormPlugin T
             :generics T
-        'FormPlugin $ %{} 'CodeEntry (:doc |)
+        'FormPlugin $ %{} 'CodeEntry
           :code $ quote $ defenum FormPlugin (:generics T) (:impls FormPluginTrait)
             :form (Map Tag T) respo.schema/Element $ List respo.schema/CoordKey
-          :examples $ []
           :schema $ quote EnumDef
-        'FormPlugin0 $ %{} 'CodeEntry (:doc |)
+        'FormPlugin0 $ %{} 'CodeEntry
           :code $ quote $ def FormPlugin0 FormPlugin
-          :examples $ []
           :schema $ quote EnumDef
-        'FormPluginImpl $ %{} 'CodeEntry (:doc |)
+        'FormPluginImpl $ %{} 'CodeEntry
           :code $ quote $ defimpl FormPlugin FormPluginTrait (.get form-plugin-get) (.render form-plugin-render) (.reset form-plugin-reset)
-          :examples $ []
           :schema $ quote Impl
-        'FormPluginTrait $ %{} 'CodeEntry (:doc |)
+        'FormPluginTrait $ %{} 'CodeEntry
           :code $ quote $ deftrait FormPluginTrait
             .get $ Fn (form.core/FormPlugin T)
               -> $ Map Tag T
@@ -136,17 +124,14 @@
               Fn form.types/Op $ -> Unit
               Option $ Map Tag form.types/FormValue
               -> Unit
-          :examples $ []
           :schema $ quote Trait
-        'InputUpdateValue $ %{} 'CodeEntry (:doc |)
+        'InputUpdateValue $ %{} 'CodeEntry
           :code $ quote $ defunion InputUpdateValue String Tag
-          :examples $ []
           :schema $ quote UnionDef
-        'MenuItem $ %{} 'CodeEntry (:doc |)
+        'MenuItem $ %{} 'CodeEntry
           :code $ quote $ defenum MenuItem (:item Tag String)
-          :examples $ []
           :schema $ quote EnumDef
-        'comp-form $ %{} 'CodeEntry (:doc |)
+        'comp-form $ %{} 'CodeEntry
           :code $ quote $ defcomp comp-form (states items form0 on-change options)
             let
                 typed-states $ decode-map-as
@@ -184,45 +169,40 @@
                         Fn form.types/Op $ -> Unit
                         -> Unit
                       on-change $ form-plugin-get form-plugin
-          :examples $ []
           :schema $ quote $ Fn (Map Tag State) (List FormItem) (Map Tag form.types/FormValue)
             Fn (Map Tag form.types/FormValue) (-> Unit)
             , FormOptions (-> respo.schema/Component) (:generics State) (:features :io :js-ffi :state) (:open :decode)
-        'css-close-icon $ %{} 'CodeEntry (:doc |)
+        'css-close-icon $ %{} 'CodeEntry
           :code $ quote $ defstyle css-close-icon
             {}
               |$0 $ {} (:opacity 0.3) (:cursor :pointer)
               |$0:hover $ {} $ :opacity 1
-          :examples $ []
           :schema $ quote String
-        'form-plugin-get $ %{} 'CodeEntry (:doc |)
+        'form-plugin-get $ %{} 'CodeEntry
           :code $ quote $ defn form-plugin-get (self)
             match self
               (:form state rendered cursor) state
               _ $ raise |Invalid-form-plugin
-          :examples $ []
           :schema $ quote $ Fn (FormPlugin T)
             -> $ Map Tag T
             :generics T
-        'form-plugin-render $ %{} 'CodeEntry (:doc |)
+        'form-plugin-render $ %{} 'CodeEntry
           :code $ quote $ defn form-plugin-render (self)
             match self
               (:form state rendered cursor) rendered
               _ $ raise |Invalid-form-plugin
-          :examples $ []
           :schema $ quote $ Fn (FormPlugin T) (-> respo.schema/Element) (:generics T)
-        'form-plugin-reset $ %{} 'CodeEntry (:doc |)
+        'form-plugin-reset $ %{} 'CodeEntry
           :code $ quote $ defn form-plugin-reset (self d! data)
             match self
               (:form state rendered cursor)
                 d! $ form.types/Op :states cursor $ data .unwrap-or ({})
               _ $ raise |Invalid-form-plugin
-          :examples $ []
           :schema $ quote $ Fn (FormPlugin form.types/FormValue)
             Fn form.types/Op $ -> Unit
             Option $ Map Tag form.types/FormValue
             -> Unit
-        'render-custom $ %{} 'CodeEntry (:doc |)
+        'render-custom $ %{} 'CodeEntry
           :code $ quote $ defn render-custom (state item modify-form!)
             let
                 value $ get state $ :name item
@@ -238,14 +218,13 @@
                       -> respo.schema/Element
                     div ({}) (<> |Missing-custom-renderer)
               render value item modify-form! state
-          :examples $ []
           :schema $ quote $ Fn (Map Tag form.types/FormValue) FormItem
             Fn
               Fn form.types/Op $ -> Unit
               Map Tag form.types/FormValue
               -> Unit
             -> respo.schema/Element
-        'render-input $ %{} 'CodeEntry (:doc |)
+        'render-input $ %{} 'CodeEntry
           :code $ quote $ defn render-input (value item modify-form!)
             let
                 value-str $ match value
@@ -267,14 +246,13 @@
                   modify-form! d! $ {}
                     :name $ :name item
                     :value $ event-value e
-          :examples $ []
           :schema $ quote $ Fn (Option form.types/FormValue) FormItem
             Fn
               Fn form.types/Op $ -> Unit
               Map Tag InputUpdateValue
               -> Unit
             -> respo.schema/Element
-        'render-label $ %{} 'CodeEntry (:doc |)
+        'render-label $ %{} 'CodeEntry
           :code $ quote $ defn render-label (item)
             div
               {} $ :style $ {} (:width 100)
@@ -284,9 +262,8 @@
                   , .unwrap-or false
                 Some $ <> |* $ {}
                 , None
-          :examples $ []
           :schema $ quote $ Fn FormItem (-> respo.schema/Element)
-        'render-select-popup $ %{} 'CodeEntry (:doc |)
+        'render-select-popup $ %{} 'CodeEntry
           :code $ quote $ defn render-select-popup (states cursor selected item modify-form!)
             let
                 options $ ->
@@ -362,7 +339,6 @@
                       :font-family ui/font-fancy
                       :font-style :italic
                 .render select-plugin
-          :examples $ []
           :schema $ quote $ Fn (Map Tag V) (List respo.schema/CoordKey) (Option SelectedOption) FormItem
             Fn
               Fn form.types/Op $ -> Unit
@@ -372,7 +348,7 @@
             :generics V
             :features :io :js-ffi :state
             :open :decode
-        'use-form $ %{} 'CodeEntry (:doc |)
+        'use-form $ %{} 'CodeEntry
           :code $ quote $ defn use-form (states form-items)
             let
                 typed-states $ decode-map-as
@@ -429,29 +405,26 @@
                           :custom $ render-custom state item modify-form!
                           _ $ <> $ str |Unknown_type_ (:type item)
               %form-plugin state rendered cursor
-          :examples $ []
           :schema $ quote $ Fn (Map Tag V) (List FormItem)
             -> $ FormPlugin form.types/FormValue
             :generics V
             :features :io :js-ffi :state
             :open :decode
-      :ns $ %{} 'NsEntry (:doc |)
-        :code $ quote $ ns form.core
-          :require
-            respo.core :refer $ defcomp >> keyed-> keyed-element <> div button textarea span input event-value
-            respo-ui.core :as ui
-            respo-ui.core :refer $ hsl
-            respo.comp.space :refer $ space-x
-            respo-alerts.core :refer $ use-modal-menu
-            respo.css :refer $ defstyle
-            form.schema :refer $ FormItem FormOption FormOptions FormStates SelectedOption
+      :ns $ %{} 'NsEntry $ :code
+        quote $ ns form.core $ :require
+          respo.core :refer $ defcomp >> keyed-> keyed-element <> div button textarea span input event-value
+          respo-ui.core :as ui
+          respo-ui.core :refer $ hsl
+          respo.comp.space :refer $ space-x
+          respo-alerts.core :refer $ use-modal-menu
+          respo.css :refer $ defstyle
+          form.schema :refer $ FormItem FormOption FormOptions FormStates SelectedOption
     'form.main $ %{} 'FileEntry
       :defs $ {}
-        '*reel $ %{} 'CodeEntry (:doc |)
+        '*reel $ %{} 'CodeEntry
           :code $ quote $ defref *reel (typed/new-reel schema/store)
-          :examples $ []
           :schema $ quote $ Ref (typed/State types/Op types/Store)
-        'dispatch! $ %{} 'CodeEntry (:doc |)
+        'dispatch! $ %{} 'CodeEntry
           :code $ quote $ defn dispatch! (op)
             when config/dev? $ js/console.log |Dispatch: op
             reset! *reel $ match op
@@ -461,14 +434,12 @@
                   :timestamp $ shared/date-now-snapshot
             render-app!
             , &unit
-          :examples $ []
           :schema $ quote $ Fn types/DemoOp (-> Unit) (:features :io :js-ffi :state)
-        'dispatch-from-view! $ %{} 'CodeEntry (:doc |)
+        'dispatch-from-view! $ %{} 'CodeEntry
           :code $ quote $ defn dispatch-from-view! (raw)
             dispatch! $ types/decode-op raw
-          :examples $ []
           :schema $ quote $ Fn types/Op (-> Unit) (:features :io :js-ffi :state)
-        'main! $ %{} 'CodeEntry (:doc |)
+        'main! $ %{} 'CodeEntry
           :code $ quote $ defn main! ()
             println |Running_mode: $ if config/dev? |dev |release
             if config/dev? $ calcit.js/load-console-formatter!
@@ -494,23 +465,19 @@
                   browser/set-interval! persist-storage! 60000
                 , &unit
             println |App_started.
-          :examples $ []
           :schema $ quote $ Fn (-> Unit) (:features :io :js-ffi :state)
-        'mount-target $ %{} 'CodeEntry (:doc |)
+        'mount-target $ %{} 'CodeEntry
           :code $ quote $ def mount-target respo-main/mount-target
-          :examples $ []
           :schema $ quote $ JsNullish respo.dom/DomElement
-        'on-control! $ %{} 'CodeEntry (:doc |)
+        'on-control! $ %{} 'CodeEntry
           :code $ quote $ defn on-control! (control) (dispatch! control)
-          :examples $ []
           :schema $ quote $ Fn typed/Control (-> Unit) (:features :io :js-ffi :state)
-        'persist-storage! $ %{} 'CodeEntry (:doc |)
+        'persist-storage! $ %{} 'CodeEntry
           :code $ quote $ defn persist-storage! ()
             browser/storage-set! (:storage-key config/site)
               format-cirru-edn $ :store @*reel
-          :examples $ []
           :schema $ quote $ Fn (-> Unit) (:features :js-ffi :state)
-        'reload! $ %{} 'CodeEntry (:doc |)
+        'reload! $ %{} 'CodeEntry
           :code $ quote $ defn reload! ()
             if (js-nullish? build-errors)
               do (clear-cache!)
@@ -519,41 +486,37 @@
                 show-hud! |ok~ $ js-value:from |Ok
               show-hud! |error $ js-value:from build-errors
             , &unit
-          :examples $ []
           :schema $ quote $ Fn (-> Unit) (:features :io :js-ffi :state)
-        'render-app! $ %{} 'CodeEntry (:doc |)
+        'render-app! $ %{} 'CodeEntry
           :code $ quote $ defn render-app! ()
             render-with! mount-target
               fn () $ comp-container @*reel on-control!
               , dispatch-from-view!
-          :examples $ []
           :schema $ quote $ Fn (-> Unit) (:features :io :js-ffi :state)
-        'show-hud! $ %{} 'CodeEntry (:doc |)
+        'show-hud! $ %{} 'CodeEntry
           :code $ quote $ defn show-hud! (kind message)
             let
                 f $ js-cast hud! $ Fn String JsValue (-> Unit)
               f kind message
-          :examples $ []
           :schema $ quote $ Fn String JsValue (-> Unit) (:features :js-ffi)
-      :ns $ %{} 'NsEntry (:doc |)
-        :code $ quote $ ns form.main
-          :require
-            respo.core :refer $ render-with! clear-cache!
-            form.comp.container :refer $ comp-container
-            form.updater :refer $ updater
-            form.schema :as schema
-            reel.util :refer $ listen-devtools-toggle!
-            form.config :as config
-            |./calcit.build-errors :default build-errors
-            |bottom-tip :default hud!
-            reel.typed :as typed
-            js-ffi.browser :as browser
-            js-ffi.shared :as shared
-            form.types :as types
-            respo.main :as respo-main
+      :ns $ %{} 'NsEntry $ :code
+        quote $ ns form.main $ :require
+          respo.core :refer $ render-with! clear-cache!
+          form.comp.container :refer $ comp-container
+          form.updater :refer $ updater
+          form.schema :as schema
+          reel.util :refer $ listen-devtools-toggle!
+          form.config :as config
+          |./calcit.build-errors :default build-errors
+          |bottom-tip :default hud!
+          reel.typed :as typed
+          js-ffi.browser :as browser
+          js-ffi.shared :as shared
+          form.types :as types
+          respo.main :as respo-main
     'form.schema $ %{} 'FileEntry
       :defs $ {}
-        'FormItem $ %{} 'CodeEntry (:doc |)
+        'FormItem $ %{} 'CodeEntry
           :code $ quote $ defstruct FormItem (:type Tag) (:name Tag) (:label String)
             :required? $ Option Bool
             :placeholder $ Option String
@@ -565,60 +528,49 @@
                 -> Unit
               Map Tag form.types/FormValue
               -> respo.schema/Element
-          :examples $ []
           :schema $ quote StructDef
-        'FormOption $ %{} 'CodeEntry (:doc |)
+        'FormOption $ %{} 'CodeEntry
           :code $ quote $ defstruct FormOption (:value Tag) (:title String)
-          :examples $ []
           :schema $ quote StructDef
-        'FormOptions $ %{} 'CodeEntry (:doc |)
+        'FormOptions $ %{} 'CodeEntry
           :code $ quote $ defstruct FormOptions
             :on-cancel $ Option $ Fn (-> Unit)
-          :examples $ []
           :schema $ quote StructDef
-        'FormStates $ %{} 'CodeEntry (:doc |)
+        'FormStates $ %{} 'CodeEntry
           :code $ quote $ defstruct FormStates
             :cursor $ List respo.schema/CoordKey
             :data $ Option $ Map Tag form.types/FormValue
-          :examples $ []
           :schema $ quote StructDef
-        'SelectedOption $ %{} 'CodeEntry (:doc |)
+        'SelectedOption $ %{} 'CodeEntry
           :code $ quote $ defstruct SelectedOption (:value Tag) (:display String)
-          :examples $ []
           :schema $ quote StructDef
-        'store $ %{} 'CodeEntry (:doc |)
+        'store $ %{} 'CodeEntry
           :code $ quote $ def store
             form.types/Store :states $ {} $ :cursor ([])
-          :examples $ []
           :schema $ quote form.types/Store
-      :ns $ %{} 'NsEntry (:doc |)
-        :code $ quote $ ns form.schema
+      :ns $ %{} 'NsEntry $ :code
+        quote $ ns form.schema
     'form.types $ %{} 'FileEntry
       :defs $ {}
-        'DemoOp $ %{} 'CodeEntry (:doc |)
+        'DemoOp $ %{} 'CodeEntry
           :code $ quote $ defunion DemoOp form.types/Op reel.typed/Control
-          :examples $ []
           :schema $ quote UnionDef
-        'FormValue $ %{} 'CodeEntry (:doc |)
+        'FormValue $ %{} 'CodeEntry
           :code $ quote $ defunion FormValue Bool String Number Tag (Option FormValue) (List FormValue) (Map respo.schema/CoordKey FormValue)
-          :examples $ []
           :schema $ quote UnionDef
-        'Op $ %{} 'CodeEntry (:doc |)
+        'Op $ %{} 'CodeEntry
           :code $ quote $ defenum Op
             :states (List respo.schema/CoordKey) form.types/FormValue
             :hydrate-storage form.types/Store
-          :examples $ []
           :schema $ quote EnumDef
-        'SiteConfig $ %{} 'CodeEntry (:doc |)
+        'SiteConfig $ %{} 'CodeEntry
           :code $ quote $ defstruct SiteConfig (:storage-key String)
-          :examples $ []
           :schema $ quote StructDef
-        'Store $ %{} 'CodeEntry (:doc |)
+        'Store $ %{} 'CodeEntry
           :code $ quote $ defstruct Store
             :states $ Map respo.schema/CoordKey form.types/FormValue
-          :examples $ []
           :schema $ quote StructDef
-        'decode-op $ %{} 'CodeEntry (:doc |)
+        'decode-op $ %{} 'CodeEntry
           :code $ quote $ defn decode-op (op)
             if (enum? op)
               match op
@@ -634,9 +586,8 @@
                     (:none) (raise |invalid-stored-form)
                 _ $ raise |unknown-form-action
               raise |expected-form-action
-          :examples $ []
           :schema $ quote $ Fn Input (-> Op) (:generics Input) (:open :decode)
-        'decode-store $ %{} 'CodeEntry (:doc |)
+        'decode-store $ %{} 'CodeEntry
           :code $ quote $ defn decode-store (data)
             let
                 maybe-states $ match (try-struct->map data)
@@ -654,16 +605,15 @@
                       Some $ Store :states m
                     (:err _) None
                 (:none) None
-          :examples $ []
           :schema $ quote $ Fn Raw
             -> $ Option Store
             :generics Raw
             :open :decode
-      :ns $ %{} 'NsEntry (:doc |)
-        :code $ quote $ ns form.types
+      :ns $ %{} 'NsEntry $ :code
+        quote $ ns form.types
     'form.updater $ %{} 'FileEntry
       :defs $ {} $ 'updater
-        %{} 'CodeEntry (:doc |)
+        %{} 'CodeEntry
           :code $ quote $ defn updater (store op op-id op-time)
             match op
               (:states cursor data)
@@ -671,8 +621,7 @@
                   update-state-tree (:states store) cursor data
                   Map respo.schema/CoordKey form.types/FormValue
               (:hydrate-storage data) data
-          :examples $ []
           :schema $ quote $ Fn form.types/Store form.types/Op String Number (-> form.types/Store)
-      :ns $ %{} 'NsEntry (:doc |)
-        :code $ quote $ ns form.updater
-          :require $ respo.cursor :refer $ update-state-tree
+      :ns $ %{} 'NsEntry $ :code
+        quote $ ns form.updater $ :require
+          respo.cursor :refer $ update-state-tree
