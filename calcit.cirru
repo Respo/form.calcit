@@ -187,7 +187,7 @@
           :examples $ []
           :schema $ quote $ Fn (Map Tag State) (List FormItem) (Map Tag form.types/FormValue)
             Fn (Map Tag form.types/FormValue) (-> Unit)
-            , FormOptions (-> respo.schema/Component) (:generics State) (:features :js-ffi) (:open :decode)
+            , FormOptions (-> respo.schema/Component) (:generics State) (:features :io :js-ffi :state) (:open :decode)
         'css-close-icon $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defstyle css-close-icon
             {}
@@ -370,7 +370,7 @@
               -> Unit
             -> respo.schema/Element
             :generics V
-            :features :js-ffi
+            :features :io :js-ffi :state
             :open :decode
         'use-form $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn use-form (states form-items)
@@ -433,7 +433,7 @@
           :schema $ quote $ Fn (Map Tag V) (List FormItem)
             -> $ FormPlugin form.types/FormValue
             :generics V
-            :features :js-ffi
+            :features :io :js-ffi :state
             :open :decode
       :ns $ %{} 'NsEntry (:doc |)
         :code $ quote $ ns form.core
@@ -602,6 +602,7 @@
         'FormValue $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defunion FormValue Bool String Number Tag (Option FormValue) (List FormValue) (Map respo.schema/CoordKey FormValue)
           :examples $ []
+          :schema $ quote UnionDef
         'Op $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defenum Op
             :states (List respo.schema/CoordKey) form.types/FormValue
