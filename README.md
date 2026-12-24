@@ -2,6 +2,8 @@
 Respo Form
 ----
 
+在线浏览源码：<a href="https://repo.calcit-lang.org/calcit-viewer/?repo=Respo/form.calcit" target="_blank" rel="noopener noreferrer">Calcit Viewer</a>
+
 ### 使用者影响
 
 CLI 与 `@calcit/procs` 均使用正式 **0.61.0**。升级后需要重新安装依赖并生成 JS；模块 **0.0.6** 为待发布候选。
