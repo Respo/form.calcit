@@ -6,13 +6,12 @@ Respo Form
 
 ### 使用者影响
 
-CLI 与 `@calcit/procs` 均使用正式 **0.61.0**。升级后需要重新安装依赖并生成 JS；模块 **0.0.6** 为待发布候选。
-Alerts **0.14.18**、Reel **0.11.16**、UI **0.16.11**、Respo **0.20.5** 均使用正式标签。
+模块 **0.1.0** 基于 Respo **0.21.0**（多态 `respo.hooks` 架构）、Respo UI **0.17.0**、Reel **0.12.0** 与 Alerts **0.15.0**。
 
-表单仍接受异构字段，选择与清除保留原 Map 和 nil 形状。插件的读取与重置方法
-共享表单值类型，重置回调接收具名操作，组件游标采用 Respo 的 `CoordKey`。
-Demo 的表单派发绑定具名 `Op`，Reel 控件通过独立的 `Control` 回调派发，两类事件在内部用 union 汇合。Calcit 0.38.0 中 `.get` 与内建 Enum 方法
-同名，读取表单请使用 `form.core/form-plugin-get`。HUD、存档键和前端部署路径保持。
+`form.core/use-form` 与 `FormPlugin` 现已完全构建于 `respo.hooks/use-state`（`StateSlot`）与多态状态派发契约之上：
+- 宿主应用在根部通过 `reel.typed/bind-reel-states` 或 `respo.hooks/bind-states-op` 绑定一次状态构造器后，`use-form`、`comp-form` 与 `:select-popup` 菜单均可多态派发任意宿主应用自身的 `Op`（不再硬编码绑定 `form.types/Op`）。
+- `FormPlugin` 实现 `respo.hooks/RespoPlugin`（`.ui`）与 `form.core/FormPluginOps`（`.values`、`.cursor`、`.get-field`、`.set-field!`、`.reset!`），同时 100% 兼容原有 `FormPluginTrait`（`.render`、`.reset`、`form.core/form-plugin-get`）。
+- `:select-popup` 基于 Alerts **0.15.0** 的具名 `modal-menu-options`（`.with-title` / `.with-items` / `.with-on-result`）与 `use-modal-menu` + `.ui`。
 
 ### Demo 存档恢复失败
 
@@ -88,21 +87,24 @@ def form-items $ []
 to use APIs:
 
 ```cirru.no-check
-use-form (>> states :items) items
+;; bind root states once at container root (works with any host app Op)
+let
+    states $ bind-reel-states reel $ fn (cursor data)
+      AppOp :states cursor data
+    form-plugin $ use-form (>> states :profile) items
 
-;; "returns virtual DOM of form items"
-
+;; render Component via RespoPlugin (.ui), or Element via legacy .render
+.ui form-plugin
 .render form-plugin
 
-;; "returns current form data"
+;; read all form values or a single field
+.values form-plugin
+.get-field form-plugin :name
 
-form.core/form-plugin-get form-plugin
-
-;; "reset internal form data, defaults to empty hashmap"
-
-.reset form-plugin d!
-
-.reset form-plugin d! $ Some $ {} (:name "|specified name")
+;; update a single field or reset form state polymorphically
+.set-field! form-plugin :name |Alice d!
+.reset! form-plugin d!
+.reset! form-plugin d! $ Some $ {} (:name "|specified name")
 ```
 
 ### Component style API

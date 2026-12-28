@@ -12,15 +12,34 @@
         'comp-container $ %{} 'CodeEntry
           :code $ quote $ defcomp comp-container (reel on-control!)
             let
-                store $ :store reel
-                states $ :states store
+                states $ bind-reel-states reel $ fn (cursor data)
+                  fn-type $ Fn (List respo.schema/CoordKey) respo.schema/StateValue $ -> form.types/Op
+                  form.types/Op :states cursor $ decode-map-as data form.types/FormValue
+                plugin-form $ use-form (>> states :plugin-example) form-items
               div
                 {} $ :style $ .merge ui/global ui/row
-                comp-form
-                  decode-map-as (>> states :form-example) (Map Tag form.types/FormValue)
-                  , form-items ({})
+                div
+                  {} $ :style $ {} (:padding |16px)
+                  div ({}) (<> "|Component API (comp-form)")
+                  comp-form (>> states :form-example) form-items ({})
                     fn (form) (println |form form)
                     FormOptions :on-cancel $ Some $ fn () (println |cancel)
+                div
+                  {} $ :style $ {} (:padding |16px)
+                  div ({}) (<> "|Hook Plugin API (use-form)")
+                  .ui plugin-form
+                  div
+                    {} $ :style ui/row-center
+                    button $ {} (:style ui/button) (:inner-text |Reset)
+                      :on-click $ fn (e d!)
+                        fn-type $ Fn respo.schema/RespoEvent
+                          Fn *dispatch-op (-> Unit) (:features :io :state)
+                          -> Unit
+                          :features :io :state
+                        .reset! plugin-form d!
+                    space-x 8
+                    span $ {} $ :inner-text
+                      str "|Values: " $ format-cirru-edn $ .values plugin-form
                 if dev?
                   Some $ comp-typed-reel (>> states :reel) reel ({}) on-control!
                   , None
@@ -52,9 +71,10 @@
               FormItem :type :custom :name :custom :label |Counter :required? None :placeholder None :options None :render $ Some $ fn (value item modify-form! state)
                 fn-type $ Fn (Option form.types/FormValue) FormItem
                   Fn
-                    Fn form.types/Op $ -> Unit
+                    Fn *dispatch-op (-> Unit) (:features :io :state)
                     Map Tag form.types/FormValue
                     -> Unit
+                    :features :io :state
                   Map Tag form.types/FormValue
                   -> respo.schema/Element
                 let
@@ -65,8 +85,9 @@
                         :background-color $ hsl 0 0 90
                       :on-click $ fn (e d!)
                         fn-type $ Fn respo.schema/RespoEvent
-                          Fn form.types/Op $ -> Unit
+                          Fn *dispatch-op (-> Unit) (:features :io :state)
                           -> Unit
+                          :features :io :state
                         modify-form! d! $ {}
                           :name $ :name typed-item
                           :value $ counter-next value
@@ -79,11 +100,13 @@
         quote $ ns form.comp.container $ :require (respo-ui.core :as ui)
           respo-ui.core :refer $ hsl
           respo.core :refer $ defcomp defeffect <> >> div button textarea span input
-          respo.comp.space :refer $ =<
+          respo.comp.space :refer $ space-x
           reel.comp.reel :refer $ comp-typed-reel
           form.config :refer $ dev?
-          form.core :refer $ comp-form
+          form.core :refer $ comp-form use-form
           form.schema :refer $ FormItem FormOption FormOptions
+          reel.typed :refer $ bind-reel-states
+          respo.schema :refer $ *dispatch-op
     'form.config $ %{} 'FileEntry
       :defs $ {}
         'dev? $ %{} 'CodeEntry
@@ -105,25 +128,59 @@
             -> $ FormPlugin T
             :generics T
         'FormPlugin $ %{} 'CodeEntry
-          :code $ quote $ defenum FormPlugin (:generics T) (:impls FormPluginTrait)
+          :code $ quote $ defenum FormPlugin (:generics T) (:impls hooks/RespoPlugin FormPluginTrait FormPluginOps)
             :form (Map Tag T) respo.schema/Element $ List respo.schema/CoordKey
+            :bound
+              hooks/StateSlot $ Map Tag T
+              , respo.schema/Element
           :schema $ quote EnumDef
         'FormPlugin0 $ %{} 'CodeEntry
           :code $ quote $ def FormPlugin0 FormPlugin
           :schema $ quote EnumDef
+        'FormPlugin:FormPluginOps $ %{} 'CodeEntry
+          :code $ quote $ defimpl FormPlugin FormPluginOps (.values form-plugin-values) (.cursor form-plugin-cursor) (.get-field form-plugin-get-field) (.set-field! form-plugin-set-field!) (.reset! form-plugin-reset!)
+          :schema $ quote Impl
+        'FormPlugin:RespoPlugin $ %{} 'CodeEntry
+          :code $ quote $ defimpl FormPlugin hooks/RespoPlugin (.ui form-plugin-ui)
+          :schema $ quote Impl
         'FormPluginImpl $ %{} 'CodeEntry
           :code $ quote $ defimpl FormPlugin FormPluginTrait (.get form-plugin-get) (.render form-plugin-render) (.reset form-plugin-reset)
           :schema $ quote Impl
+        'FormPluginOps $ %{} 'CodeEntry
+          :code $ quote $ deftrait FormPluginOps
+            .values $ Fn (form.core/FormPlugin T)
+              -> $ Map Tag T
+              :generics T
+            .cursor $ Fn (form.core/FormPlugin T)
+              -> $ List respo.schema/CoordKey
+              :generics T
+            .get-field $ Fn (form.core/FormPlugin T) Tag
+              -> $ Option T
+              :generics T
+            .set-field! $ Fn (form.core/FormPlugin T) Tag T
+              Fn *dispatch-op (-> Unit) (:features :io :state)
+              -> Unit
+              :generics T
+              :features :io :state
+            .reset! $ Fn (form.core/FormPlugin T)
+              Fn *dispatch-op (-> Unit) (:features :io :state)
+              Option $ Map Tag T
+              -> Unit
+              :generics T
+              :features :io :state
+          :schema $ quote Trait
         'FormPluginTrait $ %{} 'CodeEntry
           :code $ quote $ deftrait FormPluginTrait
             .get $ Fn (form.core/FormPlugin T)
               -> $ Map Tag T
               :generics T
             .render $ Fn (form.core/FormPlugin T) (-> respo.schema/Element) (:generics T)
-            .reset $ Fn (form.core/FormPlugin form.types/FormValue)
-              Fn form.types/Op $ -> Unit
-              Option $ Map Tag form.types/FormValue
+            .reset $ Fn (form.core/FormPlugin T)
+              Fn *dispatch-op (-> Unit) (:features :io :state)
+              Option $ Map Tag T
               -> Unit
+              :generics T
+              :features :io :state
           :schema $ quote Trait
         'InputUpdateValue $ %{} 'CodeEntry
           :code $ quote $ defunion InputUpdateValue String Tag
@@ -134,74 +191,153 @@
         'comp-form $ %{} 'CodeEntry
           :code $ quote $ defcomp comp-form (states items form0 on-change options)
             let
-                typed-states $ decode-map-as
-                  if
-                    and (contains? states :data)
-                      non-nil? $
-                        get states :data
-                        , .unwrap
-                    select-keys states $ [] :cursor :data
-                    select-keys states $ [] :cursor
-                  , form.schema/FormStates
-                state $
-                  :data typed-states
-                  , .unwrap-or form0
-                form-plugin $ use-form
-                  decode-map-as (>> states :items) (Map Tag form.types/FormValue)
-                  , items
+                form-plugin $ use-form-with-initial (>> states :items) items form0
                 on-cancel $
                   :on-cancel options
                   , .unwrap-or $ fn () &unit
-              div ({}) (form-plugin-render form-plugin)
+              div ({}) (.ui form-plugin)
                 div
                   {} $ :style ui/row-center
                   button $ {} (:style ui/button) (:inner-text |Cancel)
                     :on-click $ fn (e d!)
                       fn-type $ Fn respo.schema/RespoEvent
-                        Fn form.types/Op $ -> Unit
+                        Fn *dispatch-op (-> Unit) (:features :io :state)
                         -> Unit
-                      form-plugin-reset form-plugin d!
+                        :features :io :state
+                      .reset! form-plugin d!
                       on-cancel
                   space-x 8
                   button $ {} (:style ui/button) (:inner-text |Submit)
                     :on-click $ fn (e d!)
                       fn-type $ Fn respo.schema/RespoEvent
-                        Fn form.types/Op $ -> Unit
+                        Fn *dispatch-op (-> Unit) (:features :io :state)
                         -> Unit
-                      on-change $ form-plugin-get form-plugin
-          :schema $ quote $ Fn (Map Tag State) (List FormItem) (Map Tag form.types/FormValue)
+                        :features :io :state
+                      on-change $ .values form-plugin
+          :schema $ quote $ Fn StateInput (List FormItem) (Map Tag form.types/FormValue)
             Fn (Map Tag form.types/FormValue) (-> Unit)
-            , FormOptions (-> respo.schema/Component) (:generics State) (:features :io :js-ffi :state) (:open :decode)
+            , FormOptions (-> Component) (:generics StateInput) (:features :io :js-ffi :state) (:open :decode)
         'css-close-icon $ %{} 'CodeEntry
           :code $ quote $ defstyle css-close-icon
             {}
               |$0 $ {} (:opacity 0.3) (:cursor :pointer)
               |$0:hover $ {} $ :opacity 1
           :schema $ quote String
-        'form-plugin-get $ %{} 'CodeEntry
-          :code $ quote $ defn form-plugin-get (self)
+        'form-plugin-cursor $ %{} 'CodeEntry
+          :code $ quote $ defn form-plugin-cursor (self)
             match self
-              (:form state rendered cursor) state
-              _ $ raise |Invalid-form-plugin
+              (:form _state _rendered cursor) cursor
+              (:bound slot _rendered) (.cursor slot)
+          :schema $ quote $ Fn (FormPlugin T)
+            -> $ List respo.schema/CoordKey
+            :generics T
+        'form-plugin-get $ %{} 'CodeEntry
+          :code $ quote $ defn form-plugin-get (self) (form-plugin-values self)
           :schema $ quote $ Fn (FormPlugin T)
             -> $ Map Tag T
+            :generics T
+        'form-plugin-get-field $ %{} 'CodeEntry
+          :code $ quote $ defn form-plugin-get-field (self field)
+            get (form-plugin-values self) field
+          :schema $ quote $ Fn (FormPlugin T) Tag
+            -> $ Option T
             :generics T
         'form-plugin-render $ %{} 'CodeEntry
           :code $ quote $ defn form-plugin-render (self)
             match self
-              (:form state rendered cursor) rendered
-              _ $ raise |Invalid-form-plugin
+              (:form _state rendered _cursor) rendered
+              (:bound _slot rendered) rendered
           :schema $ quote $ Fn (FormPlugin T) (-> respo.schema/Element) (:generics T)
         'form-plugin-reset $ %{} 'CodeEntry
-          :code $ quote $ defn form-plugin-reset (self d! data)
-            match self
-              (:form state rendered cursor)
-                d! $ form.types/Op :states cursor $ data .unwrap-or ({})
-              _ $ raise |Invalid-form-plugin
-          :schema $ quote $ Fn (FormPlugin form.types/FormValue)
-            Fn form.types/Op $ -> Unit
-            Option $ Map Tag form.types/FormValue
+          :code $ quote $ defn form-plugin-reset (self d! data) (form-plugin-reset! self d! data)
+          :schema $ quote $ Fn (FormPlugin T)
+            Fn *dispatch-op (-> Unit) (:features :io :state)
+            Option $ Map Tag T
             -> Unit
+            :generics T
+            :features :io :state
+        'form-plugin-reset! $ %{} 'CodeEntry
+          :code $ quote $ defn form-plugin-reset! (self d! data)
+            match self
+              (:form _state _rendered cursor)
+                hooks/dispatch-state! ({}) cursor
+                  data .unwrap-or $ {}
+                  , d!
+              (:bound slot _rendered)
+                match data
+                  (:some next-data) (.set! slot next-data d!)
+                  (:none) (.reset! slot d!)
+          :schema $ quote $ Fn (FormPlugin T)
+            Fn *dispatch-op (-> Unit) (:features :io :state)
+            Option $ Map Tag T
+            -> Unit
+            :generics T
+            :features :io :state
+          :tests $ [] $ %{} 'TestEntry (:name |reset-empty-and-explicit-values)
+            :code $ quote $ let
+                *store $ ref $ form.types/Store :states
+                  {} $ :profile $ {}
+                    :data $ {} (:name |Alice) (:place |Beijing)
+                make-states $ fn () $ hooks/bind-states-op (:states @*store)
+                  fn (cursor data)
+                    fn-type $ Fn (List respo.schema/CoordKey) respo.schema/StateValue $ -> form.types/Op
+                    form.types/Op :states cursor $ decode-map-as data form.types/FormValue
+                capture! $ fn (op)
+                  fn-type $ Fn form.types/Op (-> Unit) (:features :state)
+                  reset! *store $ form.updater/updater @*store op |t2 2
+                  , &unit
+                items $ [] $ FormItem :type :input :name :name :label |Name :required? None :placeholder None :options None :render None
+                plugin0 $ use-form
+                  >> (make-states) :profile
+                  , items
+              .reset! plugin0 capture!
+              let
+                  plugin1 $ use-form
+                    >> (make-states) :profile
+                    , items
+                assert= 0 $ count $ .values plugin1
+                .reset! plugin1 capture! $ Some $ {}
+                  :name $ assert-type |Bob form.types/FormValue
+              let
+                  plugin2 $ use-form
+                    >> (make-states) :profile
+                    , items
+                assert=
+                  Some $ assert-type |Bob form.types/FormValue
+                  .get-field plugin2 :name
+                .reset plugin2 capture!
+              let
+                  plugin3 $ use-form
+                    >> (make-states) :profile
+                    , items
+                assert= 0 $ count $ .values plugin3
+            :tags $ #{} :unit
+        'form-plugin-set-field! $ %{} 'CodeEntry
+          :code $ quote $ defn form-plugin-set-field! (self field value d!)
+            match self
+              (:form state _rendered cursor)
+                hooks/dispatch-state! ({}) cursor (assoc state field value) d!
+              (:bound slot _rendered)
+                .set! slot
+                  assoc (.get slot) field value
+                  , d!
+          :schema $ quote $ Fn (FormPlugin T) Tag T
+            Fn *dispatch-op (-> Unit) (:features :io :state)
+            -> Unit
+            :generics T
+            :features :io :state
+        'form-plugin-ui $ %{} 'CodeEntry
+          :code $ quote $ defn form-plugin-ui (self)
+            Component :name :form-plugin :effects ([]) :listeners ([]) :tree $ Some $ RenderNode :element (form-plugin-render self)
+          :schema $ quote $ Fn (FormPlugin T) (-> Component) (:generics T) (:features :io :state)
+        'form-plugin-values $ %{} 'CodeEntry
+          :code $ quote $ defn form-plugin-values (self)
+            match self
+              (:form state _rendered _cursor) state
+              (:bound slot _rendered) (.get slot)
+          :schema $ quote $ Fn (FormPlugin T)
+            -> $ Map Tag T
+            :generics T
         'render-custom $ %{} 'CodeEntry
           :code $ quote $ defn render-custom (state item modify-form!)
             let
@@ -211,19 +347,23 @@
                   , .unwrap-or $ fn (value item modify-form! state)
                     fn-type $ Fn (Option form.types/FormValue) FormItem
                       Fn
-                        Fn form.types/Op $ -> Unit
+                        Fn *dispatch-op (-> Unit) (:features :io :state)
                         Map Tag form.types/FormValue
                         -> Unit
+                        :features :io :state
                       Map Tag form.types/FormValue
                       -> respo.schema/Element
+                      :features :io :js-ffi :state
                     div ({}) (<> |Missing-custom-renderer)
               render value item modify-form! state
           :schema $ quote $ Fn (Map Tag form.types/FormValue) FormItem
             Fn
-              Fn form.types/Op $ -> Unit
+              Fn *dispatch-op (-> Unit) (:features :io :state)
               Map Tag form.types/FormValue
               -> Unit
+              :features :io :state
             -> respo.schema/Element
+            :features :io :js-ffi :state
         'render-input $ %{} 'CodeEntry
           :code $ quote $ defn render-input (value item modify-form!)
             let
@@ -241,16 +381,18 @@
                 :value value-str
                 :on-input $ fn (e d!)
                   fn-type $ Fn respo.schema/RespoEvent
-                    Fn form.types/Op $ -> Unit
+                    Fn *dispatch-op (-> Unit) (:features :io :state)
                     -> Unit
+                    :features :io :state
                   modify-form! d! $ {}
                     :name $ :name item
                     :value $ event-value e
           :schema $ quote $ Fn (Option form.types/FormValue) FormItem
             Fn
-              Fn form.types/Op $ -> Unit
+              Fn *dispatch-op (-> Unit) (:features :io :state)
               Map Tag InputUpdateValue
               -> Unit
+              :features :io :state
             -> respo.schema/Element
         'render-label $ %{} 'CodeEntry
           :code $ quote $ defn render-label (item)
@@ -264,26 +406,25 @@
                 , None
           :schema $ quote $ Fn FormItem (-> respo.schema/Element)
         'render-select-popup $ %{} 'CodeEntry
-          :code $ quote $ defn render-select-popup (states cursor selected item modify-form!)
+          :code $ quote $ defn render-select-popup (states _cursor selected item modify-form!)
             let
                 options $ ->
                     :options item
                     , .unwrap-or $ []
                   map $ fn (option)
-                    fn-type $ Fn FormOption $ -> MenuItem
-                    let
-                        typed-option option
-                      MenuItem :item (:value typed-option) (:title typed-option)
+                    fn-type $ Fn FormOption $ -> alerts-schema/MenuItem
+                    alerts-schema/MenuItem :item (:value option) (:title option)
                 placeholder $
                   :placeholder item
                   , .unwrap-or "|To select..."
                 empty-selection $ assert-type None form.types/FormValue
-                select-plugin $ respo-alerts.core/use-modal-menu-with (>> states :select)
-                  {} (:title |Select) (:items options)
-                    :on-result $ fn (result d!)
-                      fn-type $ Fn (JsNullish respo-alerts.schema/MenuItem)
-                        Fn form.types/Op $ -> Unit
+                select-plugin $ use-modal-menu (>> states :select)
+                  -> (modal-menu-options) (.with-title |Select) (.with-items options)
+                    .with-on-result $ fn (result d!)
+                      fn-type $ Fn (JsNullish alerts-schema/MenuItem)
+                        Fn *dispatch-op (-> Unit) (:features :io :state)
                         -> Unit
+                        :features :io :js-ffi :state
                       let
                           selection $ js-nullish->option result
                           next-val $ match selection
@@ -300,9 +441,6 @@
                             :name $ :name item
                             :value next-val
                           Map Tag form.types/FormValue
-                  fn (c s)
-                    fn-type $ Fn (List respo.schema/CoordKey) (Map respo.schema/CoordKey respo-alerts.schema/StateValue) (-> form.types/Op)
-                    form.types/Op :states c s
               div ({})
                 div
                   {}
@@ -314,71 +452,147 @@
                       :min-width 80
                     :on-click $ fn (e d!)
                       fn-type $ Fn respo.schema/RespoEvent
-                        Fn form.types/Op $ -> Unit
+                        Fn *dispatch-op (-> Unit) (:features :io :state)
                         -> Unit
                         :features :io :state
                       .show select-plugin d!
                       , &unit
-                  if-let (raw-selected selected)
-                    let
-                        selected-item raw-selected
-                      div
-                        {} $ :style ui/row
-                        <> $ :display selected-item
-                        space-x 8
-                        span $ {} (:inner-text "|⨉") (:class-name css-close-icon)
-                          :on-click $ fn (e d!)
-                            fn-type $ Fn respo.schema/RespoEvent
-                              Fn form.types/Op $ -> Unit
-                              -> Unit
-                            modify-form! d! $ {}
-                              :name $ :name item
-                              :value empty-selection
+                  if-let (selected-item selected)
+                    div
+                      {} $ :style ui/row
+                      <> $ :display selected-item
+                      space-x 8
+                      span $ {} (:inner-text "|⨉") (:class-name css-close-icon)
+                        :on-click $ fn (e d!)
+                          fn-type $ Fn respo.schema/RespoEvent
+                            Fn *dispatch-op (-> Unit) (:features :io :state)
+                            -> Unit
+                            :features :io :state
+                          modify-form! d! $ {}
+                            :name $ :name item
+                            :value empty-selection
                     <> placeholder $ {}
                       :color $ hsl 0 0 80
                       :font-family ui/font-fancy
                       :font-style :italic
-                .render select-plugin
-          :schema $ quote $ Fn (Map Tag V) (List respo.schema/CoordKey) (Option SelectedOption) FormItem
+                .ui select-plugin
+          :schema $ quote $ Fn StateInput (List respo.schema/CoordKey) (Option SelectedOption) FormItem
             Fn
-              Fn form.types/Op $ -> Unit
+              Fn *dispatch-op (-> Unit) (:features :io :state)
               Map Tag form.types/FormValue
               -> Unit
+              :features :io :state
             -> respo.schema/Element
-            :generics V
+            :generics StateInput
             :features :io :js-ffi :state
             :open :decode
-        'use-form $ %{} 'CodeEntry
-          :code $ quote $ defn use-form (states form-items)
-            let
-                typed-states $ decode-map-as
-                  if
-                    and (contains? states :data)
-                      non-nil? $
-                        get states :data
-                        , .unwrap
-                    select-keys states $ [] :cursor :data
-                    select-keys states $ [] :cursor
-                  , form.schema/FormStates
-                cursor $ :cursor typed-states
-                state $
-                  :data typed-states
-                  , .unwrap-or $ {}
-                modify-form! $ fn (d! pairs)
+          :tests $ [] $ %{} 'TestEntry (:name |select-popup-placeholder-selected-and-open-menu)
+            :code $ quote $ let
+                base-states $ hooks/bind-states-op
+                  {} $ :kind $ {}
+                    :select $ {} $ :data
+                      {} $ :show? true
+                  fn (cursor data)
+                    fn-type $ Fn (List respo.schema/CoordKey) respo.schema/StateValue $ -> form.types/Op
+                    form.types/Op :states cursor $ decode-map-as data form.types/FormValue
+                select-item $ FormItem :type :select-popup :name :kind :label |Kind :required? None :placeholder (Some "|Nothing selected") :render None :options $ Some
+                  [] (FormOption :value :a :title |A) (FormOption :value :b :title |B)
+                noop-modify! $ fn (_d! _pairs)
                   fn-type $ Fn
-                    Fn form.types/Op $ -> Unit
+                    Fn *dispatch-op (-> Unit) (:features :io :state)
                     Map Tag form.types/FormValue
                     -> Unit
+                    :features :io :state
+                  , &unit
+                closed-el $ render-select-popup
+                  hooks/bind-states-op ({})
+                    fn (cursor data)
+                      fn-type $ Fn (List respo.schema/CoordKey) respo.schema/StateValue $ -> form.types/Op
+                      form.types/Op :states cursor $ decode-map-as data form.types/FormValue
+                  [] :empty
+                  , None select-item noop-modify!
+                selected-el $ render-select-popup (>> base-states :kind) ([] :kind)
+                  Some $ SelectedOption :value :a :display |Option-A
+                  , select-item noop-modify!
+              assert= :div $ :name closed-el
+              assert= 2 $ count $ :children closed-el
+              assert= :div $ :name selected-el
+              assert= 2 $ count $ :children selected-el
+              let
+                  modal-pair $ .unwrap $ get (:children selected-el) 1
+                  modal-comp $ match
+                    .unwrap $ :node modal-pair
+                    (:component comp) comp
+                    (:element _el) (raise |expected-modal-component)
+                assert= true $ .some? $ :tree modal-comp
+            :tags $ #{} :unit
+        'use-form $ %{} 'CodeEntry
+          :code $ quote $ defn use-form (states form-items)
+            use-form-with-initial states form-items $ {}
+          :schema $ quote $ Fn StateInput (List FormItem)
+            -> $ FormPlugin form.types/FormValue
+            :generics StateInput
+            :features :io :js-ffi :state
+            :open :decode
+          :tests $ [] $ %{} 'TestEntry (:name |polymorphic-bind-states-op-set-field-and-ui)
+            :code $ quote $ let
+                *store $ ref $ form.types/Store :states
+                  {} $ :profile $ {}
+                    :data $ {} (:name |Alice) (:custom 2)
+                make-states $ fn () $ hooks/bind-states-op (:states @*store)
+                  fn (cursor data)
+                    fn-type $ Fn (List respo.schema/CoordKey) respo.schema/StateValue $ -> form.types/Op
+                    form.types/Op :states cursor $ decode-map-as data form.types/FormValue
+                capture! $ fn (op)
+                  fn-type $ Fn form.types/Op (-> Unit) (:features :state)
+                  reset! *store $ form.updater/updater @*store op |t1 1
+                  , &unit
+                items $ []
+                  FormItem :type :input :name :name :label |Name :required? (Some true) :placeholder None :options None :render None
+                  FormItem :type :input :name :place :label |Place :required? None :placeholder None :options None :render None
+                plugin0 $ use-form
+                  >> (make-states) :profile
+                  , items
+              assert= ([] :profile) (.cursor plugin0)
+              assert=
+                Some $ assert-type |Alice form.types/FormValue
+                .get-field plugin0 :name
+              assert= None $ .get-field plugin0 :place
+              assert= (.values plugin0) (form-plugin-get plugin0)
+              assert= :form-plugin $ :name $ .ui plugin0
+              .set-field! plugin0 :place |Shanghai capture!
+              let
+                  plugin1 $ use-form
+                    >> (make-states) :profile
+                    , items
+                assert=
+                  Some $ assert-type |Alice form.types/FormValue
+                  .get-field plugin1 :name
+                assert=
+                  Some $ assert-type |Shanghai form.types/FormValue
+                  .get-field plugin1 :place
+            :tags $ #{} :unit
+        'use-form-with-initial $ %{} 'CodeEntry
+          :code $ quote $ defn use-form-with-initial (states form-items initial-form)
+            let
+                slot $ hooks/use-state states (Map Tag form.types/FormValue) initial-form
+                cursor $ .cursor slot
+                state $ .get slot
+                modify-form! $ fn (d! pairs)
+                  fn-type $ Fn
+                    Fn *dispatch-op (-> Unit) (:features :io :state)
+                    Map Tag form.types/FormValue
+                    -> Unit
+                    :features :io :state
                   let
-                      new-form $ let
-                          name $
-                            get pairs :name
-                            , .unwrap
-                        match name
-                          (Tag k)
-                            assoc state k $ .unwrap $ get pairs :value
-                          _ $ raise |invalid-form-field-name
-                    d! $ form.types/Op :states cursor new-form
+                      new-form $ match (get pairs :name)
+                        (:some raw-name)
+                          match raw-name
+                            (Tag k)
+                              assoc state k $ .unwrap $ get pairs :value
+                            _ $ raise |invalid-form-field-name
+                        (:none) (raise |invalid-form-field-name)
+                    .set! slot new-form d!
                 rendered $ keyed-> ({})
                   map-indexed form-items $ fn (idx item)
                     fn-type $ Fn Number FormItem $ -> respo.schema/ChildPair
@@ -399,15 +613,15 @@
                                       match opt
                                         (:none) None
                                         (:some v)
-                                          Some $ decode-map-as v form.schema/SelectedOption
-                                    _ $ Some $ decode-map-as raw form.schema/SelectedOption
+                                          Some $ decode-map-as v SelectedOption
+                                    _ $ Some $ decode-map-as raw SelectedOption
                             render-select-popup states cursor selected item modify-form!
                           :custom $ render-custom state item modify-form!
                           _ $ <> $ str |Unknown_type_ (:type item)
-              %form-plugin state rendered cursor
-          :schema $ quote $ Fn (Map Tag V) (List FormItem)
+              FormPlugin :bound slot rendered
+          :schema $ quote $ Fn StateInput (List FormItem) (Map Tag form.types/FormValue)
             -> $ FormPlugin form.types/FormValue
-            :generics V
+            :generics StateInput
             :features :io :js-ffi :state
             :open :decode
       :ns $ %{} 'NsEntry $ :code
@@ -416,9 +630,12 @@
           respo-ui.core :as ui
           respo-ui.core :refer $ hsl
           respo.comp.space :refer $ space-x
-          respo-alerts.core :refer $ use-modal-menu
+          respo-alerts.core :refer $ use-modal-menu modal-menu-options
           respo.css :refer $ defstyle
           form.schema :refer $ FormItem FormOption FormOptions FormStates SelectedOption
+          respo.hooks :as hooks
+          respo-alerts.schema :as alerts-schema
+          respo.schema :refer $ *dispatch-op Component RenderNode
     'form.main $ %{} 'FileEntry
       :defs $ {}
         '*reel $ %{} 'CodeEntry
@@ -523,11 +740,13 @@
             :options $ Option $ List form.schema/FormOption
             :render $ Option $ Fn (Option form.types/FormValue) form.schema/FormItem
               Fn
-                Fn form.types/Op $ -> Unit
+                Fn *dispatch-op (-> Unit) (:features :io :state)
                 Map Tag form.types/FormValue
                 -> Unit
+                :features :io :state
               Map Tag form.types/FormValue
               -> respo.schema/Element
+              :features :io :js-ffi :state
           :schema $ quote StructDef
         'FormOption $ %{} 'CodeEntry
           :code $ quote $ defstruct FormOption (:value Tag) (:title String)
@@ -549,7 +768,8 @@
             form.types/Store :states $ {} $ :cursor ([])
           :schema $ quote form.types/Store
       :ns $ %{} 'NsEntry $ :code
-        quote $ ns form.schema
+        quote $ ns form.schema $ :require
+          respo.schema :refer $ *dispatch-op
     'form.types $ %{} 'FileEntry
       :defs $ {}
         'DemoOp $ %{} 'CodeEntry

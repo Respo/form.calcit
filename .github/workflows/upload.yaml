@@ -33,10 +33,10 @@ jobs:
         corepack prepare yarn@4.18.0 --activate
         yarn --version
 
-    - uses: calcit-lang/setup-calcit@v1.6.1
+    - uses: calcit-lang/setup-calcit@v1.7.0
       with:
         tools: calcit,caps
-        caps-version: "0.3.0"
+        caps-version: "0.3.1"
         deps-file: deps.cirru
 
     - name: Validate Calcit project
@@ -49,7 +49,8 @@ jobs:
         caps verify --toolchain
         calcit calcit.cirru edit transaction --code '[["edit","format"]]' --dry-run --format json | jq -e '.changed == false'
         calcit fix --workflow strict --verify --format json | jq -e '.data.workflow.status == "passed" and .diagnostics == []'
-        calcit calcit.cirru --check-only --all-defs --format json
+        calcit calcit.cirru --check-only --all-defs --include-tests --format json
+        calcit test --require-match
         calcit calcit.cirru analyze weak-types --only unsafe-coerce --summary-only --format json | jq -e '.data.summary.hits == 0'
         calcit calcit.cirru analyze weak-types --only dynamic-method --summary-only --format json | jq -e '.data.summary.findings == 0'
         calcit calcit.cirru analyze weak-types --only deprecated-call --summary-only --format json | jq -e '.data.summary.calls == 0'

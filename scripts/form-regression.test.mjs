@@ -1,7 +1,20 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as clt from '../js-out/calcit.core.mjs';
-import { use_form, form_plugin_get, form_plugin_render, form_plugin_reset, render_input, render_select_popup } from '../js-out/form.core.mjs';
+import {
+  use_form,
+  form_plugin_get,
+  form_plugin_values,
+  form_plugin_get_field,
+  form_plugin_set_field$bang,
+  form_plugin_ui,
+  form_plugin_render,
+  form_plugin_reset,
+  form_plugin_reset$bang,
+  render_input,
+  render_select_popup,
+} from '../js-out/form.core.mjs';
+import { bind_states_op } from '../js-out/respo.hooks.mjs';
 import { form_items, comp_container } from '../js-out/form.comp.container.mjs';
 import { store } from '../js-out/form.schema.mjs';
 import { decode_store } from '../js-out/form.types.mjs';
@@ -144,4 +157,28 @@ test('Merge forwards the nominal Reel control to the container callback', () => 
   click(null, () => assert.fail('Reel controls use the control callback'));
   assert.equal(received.length, 1);
   assert.equal(clt._$n__$e_(received[0], merge), true);
+});
+
+test('use_form dispatches polymorphically through any custom host Op bound via bind_states_op', () => {
+  const boundStates = bind_states_op(
+    states(map(t.name, 'Alice')),
+    (c, nextData) => ({ __enum: 'custom.app/HostOp', tag: 'custom-states', fields: [c, nextData] })
+  );
+  const plugin = use_form(boundStates, form_items);
+  assert.equal(field(form_plugin_values(plugin), t.name), 'Alice');
+  assert.equal(clt.option_$o_unwrap(form_plugin_get_field(plugin, t.name)), 'Alice');
+  assert.match(make_string(form_plugin_ui(plugin)), /Name/);
+
+  const dispatched = [];
+  form_plugin_set_field$bang(plugin, t.place, 'Hangzhou', op => dispatched.push(op));
+  assert.equal(dispatched.length, 1);
+  assert.equal(dispatched[0].__enum, 'custom.app/HostOp');
+  assert.equal(dispatched[0].tag, 'custom-states');
+  assert.equal(field(dispatched[0].fields[1], t.name), 'Alice');
+  assert.equal(field(dispatched[0].fields[1], t.place), 'Hangzhou');
+
+  form_plugin_reset$bang(plugin, op => dispatched.push(op));
+  assert.equal(dispatched.length, 2);
+  assert.equal(dispatched[1].__enum, 'custom.app/HostOp');
+  assert.equal(clt.count(dispatched[1].fields[1]), 0);
 });
