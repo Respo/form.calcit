@@ -394,6 +394,7 @@
               -> Unit
               :features :io :state
             -> respo.schema/Element
+            :features :io
         'render-label $ %{} 'CodeEntry
           :code $ quote $ defn render-label (item)
             div
@@ -404,7 +405,7 @@
                   , .unwrap-or false
                 Some $ <> |* $ {}
                 , None
-          :schema $ quote $ Fn FormItem (-> respo.schema/Element)
+          :schema $ quote $ Fn FormItem (-> respo.schema/Element) (:features :io)
         'render-select-popup $ %{} 'CodeEntry
           :code $ quote $ defn render-select-popup (states _cursor selected item modify-form!)
             let
